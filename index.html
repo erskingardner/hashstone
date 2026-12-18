@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Explore Bitcoin spending paths under hypothetical classical and quantum attacks. Compare Hashcover and Waystone, from signature choices to fees and privacy.">
+  <title>Opcodes in the Bag · Bitcoin spending paths</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <script>
+    // Apply a saved override before the first paint. CSS follows the system otherwise.
+    try {
+      const saved = localStorage.getItem("hashstone-theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    } catch { /* Storage is optional when opening the site offline. */ }
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="guide.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="#guide/0" aria-label="Opcodes in the Bag home" title="Opcodes in the Bag">
+        <span class="wordmark" aria-hidden="true">Opcodes</span>
+        <img src="assets/mark.svg" alt="" width="42" height="42">
+      </a>
+      <nav aria-label="Main">
+        <a id="tourLink" href="#guide/0" aria-current="page"><span data-icon="book"></span>Walkthrough</a>
+        <a id="exploreLink" href="#explorer"><span data-icon="sliders"></span>Explorer</a>
+      </nav>
+      <button class="sources" data-dialog="references" aria-label="Sources and assumptions"><span data-icon="library"></span><span>Sources</span></button>
+      <label class="appearance" title="Color theme">
+        <span data-icon="theme"></span>
+        <select id="theme" aria-label="Color theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main>
+    <noscript>Enable JavaScript to switch spending paths and compare the proposals. Opcodes in the Bag runs entirely in your browser.</noscript>
+    <section id="guide" aria-label="Guided walkthrough" aria-roledescription="carousel">
+      <div id="slides"></div>
+      <div class="wrap controls">
+        <span id="duration"><span data-icon="clock"></span>3 min</span>
+        <button id="back" class="button" hidden><span data-icon="left"></span>Back</button>
+        <div id="steps" aria-label="Jump to a scenario" role="group"></div>
+        <button id="next" class="button primary"><span>Start</span><span data-icon="right"></span></button>
+      </div>
+    </section>
+    <section id="explorer" class="wrap" aria-labelledby="explorerTitle" hidden>
+      <div class="explorer-title">
+        <h1 id="explorerTitle" tabindex="-1">Compare spending paths</h1>
+        <button class="quiet" id="reset"><span data-icon="reset"></span>Reset</button>
+      </div>
+      <p class="lead">Try the same scenario on both coins. Change the paths on either side. <button class="rules-link" data-dialog="references" data-section="rules" aria-haspopup="dialog">Compare rules</button></p>
+      <div class="settings">
+        <div class="settings-row">
+          <div class="field"><span>Owner action</span><div id="stage" class="switch" role="group" aria-label="Owner action">
+            <button data-stage="hold">Hold</button><button data-stage="spend">Spend</button>
+          </div></div>
+          <label class="field">Hypothetical attacker<select id="attack"></select></label>
+          <label class="field">Prior exposure<select id="known">
+            <option value="fresh">Fresh output</option>
+            <option value="k">k1 paths public</option>
+            <option value="all">All paths public</option>
+          </select></label>
+          <button class="quiet" id="tune" aria-expanded="false" aria-controls="advanced"><span data-icon="sliders"></span>More options<span data-icon="down"></span></button>
+        </div>
+        <div class="settings-row" id="advanced" hidden>
+          <fieldset class="field">
+            <legend>Available signers</legend>
+            <div class="checks">
+              <label><input type="checkbox" value="k" checked>secp256k1</label>
+              <label><input type="checkbox" value="p" checked>P-521</label>
+              <label><input type="checkbox" value="s" checked>SHRINCS</label>
+            </div>
+          </fieldset>
+          <label class="field">Time to confirmation<select id="window">
+            <option value="30">30 seconds</option>
+            <option value="600">10 minutes</option>
+            <option value="3600">1 hour</option>
+            <option value="172800">2 days</option>
+            <option value="1209600">2 weeks</option>
+          </select></label>
+          <label class="field">Value per coin<select id="value">
+            <option value="50">$50</option>
+            <option value="10000">$10,000</option>
+            <option value="1000000">$1 million</option>
+            <option value="200000000">$200 million</option>
+          </select></label>
+        </div>
+        <p id="assumptions" class="hint" aria-live="polite"></p>
+      </div>
+      <div id="comparison"></div>
+      <div class="explorer-footer">
+        <button class="quiet" data-dialog="references"><span data-icon="info"></span>How this model works</button>
+        <button class="quiet" data-dialog="privacy"><span data-icon="eye"></span>Compare privacy</button>
+        <button class="quiet" id="return">Back to walkthrough<span data-icon="right"></span></button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="chapters" aria-labelledby="chaptersTitle">
+    <div class="dialog-head"><h2 id="chaptersTitle">Walkthrough</h2><button class="close" aria-label="Close" data-icon="close"></button></div>
+    <div class="dialog-body">
+      <p class="hint">About 3 minutes. Use the arrow keys or swipe up on a phone.</p>
+      <div id="chapterList"></div>
+    </div>
+  </dialog>
+  <dialog id="privacy" aria-labelledby="privacyTitle">
+    <div class="dialog-head"><h2 id="privacyTitle">Can you spot the backup?</h2><button class="close" aria-label="Close" data-icon="close"></button></div>
+    <div class="dialog-body copy">
+      <p>Eight wallets each receive one payment. Six use only secp256k1. Two add a post-quantum backup. Can you spot them by output type alone?</p>
+      <div class="switch" role="group" aria-label="Wallet adoption">
+        <button data-formats="split">Split formats</button>
+        <button data-formats="shared">One shared format</button>
+      </div>
+      <div id="outputGrid" aria-hidden="true"></div>
+      <p id="privacyResult" role="status"></p>
+      <h3>Why one migration matters</h3>
+      <p>Both proposals let wallets with different signing rules share P2MR. Hashcover lets all six wallets keep secp256k1 (k1) as their only signature. Under Waystone they’d need to adopt P-521 or SHRINCS to join.</p>
+      <p>In this example, sharing a format grows the backup wallets’ <strong>anonymity set</strong> from 2 to 8 by output type alone. Wallets could change signing rules later without another network-wide move to a new format.</p>
+      <p class="hint">Adding a path later still means moving the coin to a new output. Every P2MR spend reveals the chosen script. Amounts, timing and transaction history can also give clues.</p>
+    </div>
+  </dialog>
+  <dialog id="references" aria-labelledby="referencesTitle">
+    <div class="dialog-head"><h2 id="referencesTitle">Sources &amp; assumptions</h2><button class="close" aria-label="Close" data-icon="close"></button></div>
+    <div class="dialog-body copy">
+      <p>Opcodes in the Bag compares example spending rules for one Bitcoin output. The scenarios are hypothetical. Times and prices illustrate trade-offs and do not estimate real attacks.</p>
+      <h3 id="threats">Why a classical attack could come first</h3>
+      <p>A mathematical breakthrough could let an attacker forge Bitcoin signatures with hardware that already exists. That’s why we see a classical attack as a possible nearer-term risk. A quantum attack would need a sufficiently powerful quantum computer. <a href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography" target="_blank" rel="noopener">When one might arrive is uncertain.</a></p>
+      <p>In December, <a href="https://openai.com/index/joint-statement-recent-advances-cryptography/" target="_blank" rel="noopener">OpenAI and Anthropic reported mathematical weaknesses</a> in some widely used cryptography. Their statement didn’t identify a practical way to forge Bitcoin signatures. <a href="https://delvingbitcoin.org/t/why-bitcoin-needs-to-move-off-secp256k1-quickly/3588" target="_blank" rel="noopener">Bitcoin researchers are debating the risk to secp256k1.</a></p>
+      <p>We don’t know which threat will arrive first. In these examples, what matters is which signatures an attacker can forge, how long it takes and when the keys become public.</p>
+      <h3 id="rules">Which signatures can a path require?</h3>
+      <p>Each row shows one combination of signatures for a P2MR path. A wallet can use the same combination on many paths with different keys. A + requires every signature on that row. Here k1 means secp256k1. <strong>Opcodes</strong> is our hypothetical alternative.</p>
+      <table class="rules" aria-labelledby="rules">
+        <thead><tr><th scope="col">One path</th><th scope="col">Hashcover</th><th scope="col">Waystone</th><th scope="col">Opcodes</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p><strong>Hashcover</strong> keeps today’s k1 checks. Its <a href="https://github.com/bitcoin-hashcover/bips/blob/p2mr-checkshrincs/bip-checkshrincs.md" target="_blank" rel="noopener">draft adds three SHRINCS opcodes</a> to tapscript. A wallet can require both checks in one script. The authors leave P-521 for a separate decision to keep the upgrade small. The draft would also support SHRINCS in Taproot scripts, where the public key path would remain.</p>
+      <p><strong>Waystone</strong> keeps the existing signature opcodes. A public-key prefix selects P-521, SHRINCS or a built-in hybrid. It allows k1 only in a hybrid, so breaking k1 alone can’t satisfy any of those signature checks. <a href="https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789" target="_blank" rel="noopener">The authors want adoption to signal less reliance on k1.</a></p>
+      <p><strong>Why offer all three?</strong> We’d let wallets keep a low-fee k1 path, require a hybrid or use SHRINCS, all in one format. That could bring more wallets into the same privacy set. The cost of that choice is that a visible k1-only path can put the whole coin at risk, even if a stronger path exists.</p>
+      <p class="hint">A hybrid protects its own path as long as one required signature still holds. A separate backup gives the owner another way to spend. It can’t turn off a compromised path.</p>
+      <h3>Reading the pipes</h3>
+      <p>Follow the green line to see the owner’s spend. A dashed line is unused. Red means an attacker can also authorize a spend, even if they would lose money. Only one conflicting spend can confirm on the same chain.</p>
+      <p>You can spend through <strong>any one</strong> of the paths. A plus sign inside a path means <strong>every</strong> listed signature is required.</p>
+      <p>With P2MR you can set up many paths before receiving funds. Each path here represents a leaf in a Merkle tree. Spending reveals the chosen script and a proof. It doesn’t publish the other scripts. Editing the paths models a new output.</p>
+      <h3>Which keys are visible?</h3>
+      <p>Fresh means no prior key or script disclosure, apart from what the output itself shows. “Public” means the entire path has been known for a year, including any script and proof. An earlier spend from the same address or a leaked wallet descriptor could reveal it. A public key alone doesn’t supply a missing Merkle proof.</p>
+      <p>Our Taproot example has one public output key and one optional script with a different key. Using a script leaves the key path available to an attacker until the spend confirms.</p>
+      <p>Each path here uses distinct keys. The Explorer lets you model a device that can’t sign with a particular scheme, even if you still have the seed. This affects every path that needs that signature. We assume the owner keeps the scripts and proofs, and the commitment hashes still hold. We model which signatures are required, without simulating how hybrids bind them together.</p>
+      <h3>What does a shared output type hide?</h3>
+      <p>Taproot outputs look alike whether or not they include scripts. A key path spend keeps that distinction private. Every P2MR spend reveals a script. Before spending, different P2MR policies all have the same format, so wider adoption can make those policies harder to distinguish.</p>
+      <p>The case for one broad migration draws on <a href="https://hashcover.org/" target="_blank" rel="noopener">Hashcover’s argument for wallet choice</a>. It depends on adoption and which checks the network supports. Future signature schemes could still need consensus and wallet upgrades.</p>
+      <h3 id="fees">Estimated transaction fees</h3>
+      <p>Each amount estimates the full transaction fee at <strong>5 sat/vB</strong>, assuming all required keys are available. We use one input and two native SegWit (P2WPKH) outputs, one for payment and one for change. A 141 vB transaction costs 705 sats at this rate.</p>
+      <p><strong>Why do fees change on slide 09?</strong> The example wallets have 3, 6 or 7 paths. A deeper path needs a longer Merkle proof. Each extra 32-byte hash adds 8 vB, or 40 sats here. That’s why the same secp256k1 spend costs about 740 sats with Hashcover and 780 with Opcodes.</p>
+      <p>In all three examples the leaf version fits in the same control byte. We assume a balanced tree with shorter proofs first. Even at equal depth, the encoding can change the fee by a few sats. Waystone uses a prefixed key and combines hybrid signatures into one item. Hashcover and Opcodes use separate checks.</p>
+      <p>We use a 5,777-byte stateless SHRINCS signature. On slide 05 that gives a fee of about 7,940 sats. A wallet that tracks signing state could use a signature as small as 548 bytes, bringing that example down to about 1,405 sats.</p>
+      <p class="hint">Estimates use <a href="https://bips.dev/141/" target="_blank" rel="noopener">BIP 141 transaction weight</a> and <a href="https://bitcoinops.org/en/tools/calc-size/" target="_blank" rel="noopener">Bitcoin Optech’s sizing assumptions</a>. Actual fees depend on the transaction and the rate you choose.</p>
+      <h3>Attack time and cost</h3>
+      <p>In the walkthrough, a <strong>fast</strong> attack takes under about 10 minutes per public key. A <strong>slow</strong> attack takes days to months. To compare against a specific confirmation time, the Explorer uses 5 minutes and 1 week as examples.</p>
+      <p>A new disclosure starts the clock at broadcast. The attacker needs every check on one path before the chosen confirmation time. Work can run in parallel. Fee estimates do not affect the outcome. Relay rules, miner behavior, reorganizations and the chance of winning a race are outside the model. <a href="https://developer.bitcoin.org/devguide/payment_processing.html" target="_blank" rel="noopener">Ten minutes is an average block interval</a>. A payment may take much longer or less.</p>
+      <p>Only the two priced scenarios compare the coin’s value with the marginal cost per check. Shared setup costs are assumed to have been paid already.</p>
+      <h3>Bitcoin and the proposals</h3>
+      <p>secp256k1 (k1) and P-521 are elliptic curves. P-521 offers a larger classical security margin but is still vulnerable to a sufficiently powerful quantum computer. SHRINCS is a proposed hash-based post-quantum signature. BIP 360 itself adds no new signature scheme. These upgrades are proposals.</p>
+      <ul>
+        <li><a href="https://bips.dev/141/" target="_blank" rel="noopener">SegWit · BIP 141</a> and <a href="https://bips.dev/341/" target="_blank" rel="noopener">Taproot · BIP 341</a></li>
+        <li><a href="https://bips.dev/360/" target="_blank" rel="noopener">Pay to Merkle Root · BIP 360</a> and the <a href="https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md" target="_blank" rel="noopener">SHRINCS specification</a></li>
+        <li><a href="https://hashcover.org/" target="_blank" rel="noopener">Hashcover</a> and its <a href="https://delvingbitcoin.org/t/hashcover-safeguard-ecc-break-with-mimimal-change/3559" target="_blank" rel="noopener">December 11 proposal</a></li>
+        <li><a href="https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789" target="_blank" rel="noopener">Waystone · December 17 proposal</a></li>
+      </ul>
+      <p>Francis Pouliot’s posts on <a href="https://x.com/francispouliot_/status/2133740897934233715" target="_blank" rel="noopener">wallet choice</a> and <a href="https://x.com/francispouliot_/status/2133785174496182302" target="_blank" rel="noopener">standalone secp256k1</a> inspired the walkthrough.</p>
+      <p class="hint">Proposal snapshot · December 18, 2026</p>
+    </div>
+  </dialog>
+</body>
+</html>

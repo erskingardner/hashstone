@@ -1,0 +1,5 @@
+# Keep repository files out of the public GitHub Pages site.
+exclude:
+  - README.md
+  - tests
+  - assets/icon.svg

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Opcodes in the Bag · Share artwork</title>
+<style>
+  @font-face {
+    font-family: Inter;
+    src: url("../assets/inter.woff2");
+    font-weight: 100 900;
+  }
+  body {
+    color-scheme: dark;
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    color: #f2f6ff;
+    background:
+      radial-gradient(ellipse at 50% 95%, #24396066, transparent 70%),
+      linear-gradient(#0b101d, #101c31);
+    font-family: Inter, sans-serif;
+  }
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle, #5977a8aa 1.65px, transparent 2px) center / 28px 28px;
+    mask-image: linear-gradient(#0003, #0001 26%, #000a 64%, #0005);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    font-size: 41px;
+    letter-spacing: -.055em;
+    font-weight: 710;
+    gap: .15em;
+  }
+  header img { width: 1.55em }
+  h1 {
+    font-size: 80px;
+    line-height: 1.06;
+    letter-spacing: -.052em;
+    word-spacing: .03em;
+    font-weight: 690;
+    margin: 17px 0 42px;
+    text-align: center;
+  }
+  em { font-style: normal; color: #9abaff }
+  .diagram { width: 1200px; height: 338px; overflow: visible }
+  .pipe { fill: none; stroke-width: 10; stroke-linecap: round }
+  .route { stroke-width: 3; rx: 24px }
+  .own { color: #49e5ac; fill: #10332f }
+  .other { color: #9aafcc; fill: #1a283f }
+  .attack { color: #ff7487; fill: #391e2d }
+  .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+  text { font-size: 37px; font-weight: 610; letter-spacing: -.035em; fill: #f4f7ff }
+  @media (aspect-ratio: 1/1) {
+    header { font-size: 62px }
+    h1 { font-size: 134px; margin: 52px 0 95px }
+    h1 span { display: block }
+    .diagram { height: 458px }
+    .own { transform: translateY(-55px) }
+    .attack { transform: translateY(55px) }
+    #pipe { d: path("M263 206H280Q320 206 320 166V91Q320 51 360 51H840Q880 51 880 91V166Q880 206 920 206H937") }
+    .label { transform-box: fill-box; transform-origin: center; transform: scale(1.15) }
+  }
+</style>
+
+<header>Opcodes<img src="../assets/mark.svg" alt="in the Bag"></header>
+<h1>Who can spend <span>your <em>Bitcoin?</em></span></h1>
+<svg class="diagram" viewBox="0 0 1200 338" aria-label="Three spending paths connect one bitcoin to a wallet.">
+  <defs>
+    <path id="pipe" d="M263 151H290Q332 151 332 109V93Q332 51 374 51H826Q868 51 868 93V109Q868 151 910 151H937"/>
+    <g id="flow" class="pipe">
+      <use href="#pipe" stroke="currentColor"/>
+      <use href="#pipe" stroke="white" opacity=".8" stroke-dasharray="1 83 1 601 1 88 1 500" stroke-dashoffset="-20" stroke-width="6"/>
+    </g>
+    <rect id="route" class="route" x="391" y="4" width="418" height="94" stroke="currentColor"/>
+  </defs>
+  <image href="../assets/coin.svg" width="256" x="18" y="50" height="238"/>
+  <image href="../assets/wallet.svg" width="248" x="923" y="53" height="232"/>
+  <g class="own">
+    <use href="#flow"/>
+    <g class="label">
+      <use href="#route"/>
+      <g class="icon" transform="translate(423 27) scale(2)">
+        <circle cx="12" cy="7" r="4"/>
+        <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/>
+      </g>
+      <text x="498" y="64">Your spend</text>
+    </g>
+  </g>
+  <g class="other">
+    <path d="M263 169H937" stroke="#7186a8" stroke-dasharray="10 14.6" stroke-width="6" stroke-linecap="round"/>
+    <g class="label">
+      <use href="#route" y="118" color="#506584"/>
+      <g class="icon" transform="translate(425 147) scale(1.84)">
+        <circle cx="15.8" cy="8.2" r="5.8"/>
+        <path d="m11 11-8.5 8.5v2h4v-3H10v-3h2l2-2M17 7h.1"/>
+      </g>
+      <text x="498" y="182" style="fill:#c0cde3">Unused path</text>
+    </g>
+  </g>
+  <g class="attack">
+    <use href="#flow" transform="translate(0 338) scale(1 -1)"/>
+    <g class="label">
+      <use href="#route" y="236"/>
+      <g class="icon" transform="translate(423 262) scale(2)">
+        <path d="M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3Z M12 9v5m0 3h.01"/>
+      </g>
+      <text x="498" y="300">Attacker’s spend</text>
+    </g>
+  </g>
+</svg>
+</html>

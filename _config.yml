@@ -2,4 +2,5 @@
 exclude:
   - README.md
   - tests
+  - tools
   - assets/icon.svg

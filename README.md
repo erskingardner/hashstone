@@ -22,6 +22,12 @@ Choose **Compare privacy** on the introduction, Taproot, P2MR or Explorer screen
 
 The site runs offline. A static host only needs `index.html`, `style.css`, `model.js`, `guide.js`, `app.js` and `assets/`. There is no build step. The bundled [Inter](https://github.com/rsms/inter) Latin variable font is distributed under the [SIL Open Font License](assets/inter-ofl.txt).
 
+## Link previews
+
+The walkthrough and Explorer share the same preview because the part of the URL after `#` stays in the browser. The static tags in [index.html](index.html) list the wide PNG first and a square alternative for apps that support it. X uses the wide image.
+
+To update the artwork, edit [tools/share.html](tools/share.html) and run `bun tools/share.js` with Chrome or Chromium installed. Set `CHROME` to the executable path if needed. Commit both PNGs in `assets/`. Changing the domain also requires updating the canonical and social URLs in [index.html](index.html).
+
 ## Model
 
 [model.js](model.js) defines the output examples, attack assumptions and outcomes. [guide.js](guide.js) defines the examples shown in the walkthrough. Both views use the same evaluation function. Run `bun test` to check the model.
